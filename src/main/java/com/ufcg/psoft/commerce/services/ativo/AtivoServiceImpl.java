@@ -7,7 +7,6 @@ import com.ufcg.psoft.commerce.exceptions.AtivoNaoExisteException;
 import com.ufcg.psoft.commerce.dtos.ativo.AtivoPostPutRequestDTO;
 import com.ufcg.psoft.commerce.dtos.ativo.AtivoResponseDTO;
 import com.ufcg.psoft.commerce.models.Ativo;
-import com.ufcg.psoft.commerce.models.Cliente;
 import com.ufcg.psoft.commerce.repositories.AtivoRepository;
 import com.ufcg.psoft.commerce.repositories.TipoDeAtivoRepository;
 import com.ufcg.psoft.commerce.services.administrador.AdministradorService;
@@ -36,23 +35,23 @@ public class AtivoServiceImpl implements AtivoService {
     ModelMapper modelMapper;
 
     @Override
-    public AtivoResponseDTO alterar(Long id, AtivoPostPutRequestDTO ativoPostPutRequestDTO, String codigoAcesso) {
-        administradorService.validarCodigoAcesso(codigoAcesso);
+
+    public AtivoResponseDTO alterar(Long id, AtivoPostPutRequestDTO ativoPostPutRequestDTO) {
         Ativo ativo = ativoRepository.findById(id).orElseThrow(AtivoNaoExisteException::new);
         modelMapper.map(ativoPostPutRequestDTO, ativo);
         return modelMapper.map(ativo, AtivoResponseDTO.class);
     }
 
     @Override
-    public AtivoResponseDTO criar(AtivoPostPutRequestDTO ativoPostPutRequestDTO, String codigoAcesso) {
+    public AtivoResponseDTO criar(AtivoPostPutRequestDTO ativoPostPutRequestDTO) {
 
-        administradorService.validarCodigoAcesso(codigoAcesso);
         List<TipoDeAtivo> tiposDeAtivo = tipoDeAtivoRepository.findAll();
         TipoDeAtivo tipo = tiposDeAtivo.stream()
                 .filter((t) -> t.getNomeTipo() == ativoPostPutRequestDTO.getTipo())
                 .collect(Collectors.toList()).get(0);
         Ativo ativo = modelMapper.map(ativoPostPutRequestDTO, Ativo.class);
-        ativo.setInteressados(new ArrayList<>());
+        ativo.setInteressadosCotacao(new ArrayList<>());
+        ativo.setInteressadosDisponibilidade(new ArrayList<>());
         ativo.setTipo(tipo);
         ativoRepository.save(ativo);
         return modelMapper.map(ativo, AtivoResponseDTO.class);
@@ -60,15 +59,14 @@ public class AtivoServiceImpl implements AtivoService {
     }
 
     @Override
-    public void remover(Long id, String codigoAcesso) {
-        administradorService.validarCodigoAcesso(codigoAcesso);
+    public void remover(Long id) {
         Ativo ativo = ativoRepository.findById(id).orElseThrow(AtivoNaoExisteException::new);
         ativoRepository.delete(ativo);
     }
 
     @Override
-    public AtivoResponseDTO ativarOuDesativar(Long id, String codigoAcesso) {
-        administradorService.validarCodigoAcesso(codigoAcesso);
+    public AtivoResponseDTO ativarOuDesativar(Long id) {
+
         Ativo ativo = ativoRepository.findById(id).orElseThrow(AtivoNaoExisteException::new);
         if (ativo.getStatusDisponibilidade() == StatusDisponibilidade.INDISPONIVEL) {
             ativo.setStatusDisponibilidade(StatusDisponibilidade.DISPONIVEL);
@@ -104,25 +102,43 @@ public class AtivoServiceImpl implements AtivoService {
     }
 
     @Override
-    public AtivoResponseDTO atualizarCotacao(Long id, Double novaCotacao, String codigoAcesso) {
-        administradorService.validarCodigoAcesso(codigoAcesso);
+    public void adicionarInteressadoCotacao(Long idAtivo, Long idCliente) {
+        Ativo ativo = ativoRepository.findById(idAtivo).orElseThrow(AtivoNaoExisteException::new);
+        ativo.addInteressadoCotacao(idCliente);
+        ativoRepository.save(ativo);
+    }
 
+    @Override
+    public void adicionarInteressadoDisponibilidade(Long idAtivo, Long idCliente) {
+        Ativo ativo = ativoRepository.findById(idAtivo).orElseThrow(AtivoNaoExisteException::new);
+        ativo.addInteressadoDisponibilidade(idCliente);
+        ativoRepository.save(ativo);
+    }
+
+    @Override
+    public List<Long> recuperarInteressadosCotacao(Long id) {
         Ativo ativo = ativoRepository.findById(id).orElseThrow(AtivoNaoExisteException::new);
+        return ativo.getInteressadosCotacao();
+    }
 
-        if (ativo.getTipo().getNomeTipo() != TipoAtivo.ACAO && ativo.getTipo().getNomeTipo() != TipoAtivo.CRIPTOMOEDA) {
-            throw new CotacaoNaoPodeSerAtualizadaException();
-        }
+    @Override
+    public List<Long> recuperarInteressadosDisponibilidade(Long id) {
+        Ativo ativo = ativoRepository.findById(id).orElseThrow(AtivoNaoExisteException::new);
+        return ativo.getInteressadosDisponibilidade();
+    }
 
-        Double cotacaoAtual = ativo.getValor();
-        double variacaoPercentual = Math.abs((novaCotacao - cotacaoAtual) / cotacaoAtual);
+    @Override
+    public void limparInteressadosDisponibilidade(Long id) {
+        Ativo ativo = ativoRepository.findById(id).orElseThrow(AtivoNaoExisteException::new);
+        ativo.getInteressadosDisponibilidade().clear();
+        ativoRepository.save(ativo);
+    }
 
-        if (variacaoPercentual < 0.01) {
-            throw new VariacaoMinimaDeCotacaoNaoAtingidaException();
-        }
-
+    @Override
+    public AtivoResponseDTO atualizarCotacao(Long id, Double novaCotacao) {
+        Ativo ativo = ativoRepository.findById(id).orElseThrow(AtivoNaoExisteException::new);
         ativo.setValor(novaCotacao);
         ativoRepository.save(ativo);
-
         return modelMapper.map(ativo, AtivoResponseDTO.class);
     }
 }
