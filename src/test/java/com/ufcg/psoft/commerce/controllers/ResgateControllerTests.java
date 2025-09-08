@@ -376,7 +376,7 @@ public class ResgateControllerTests {
 
             String jsonRequest = objectMapper.writeValueAsString(dto);
 
-            String jsonResponse = driver.perform(post("/clientes/" + idClienteValido + "/resgate")
+            String jsonResponse = driver.perform(post(URI_CLIENTES + "/" + idClienteValido + "/resgate")
                             .content(jsonRequest)
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isCreated())
@@ -414,7 +414,7 @@ public class ResgateControllerTests {
 
             String jsonRequest = objectMapper.writeValueAsString(dto);
 
-            driver.perform(post("/clientes/" + idClienteInexistente + "/resgate")
+            driver.perform(post(URI_CLIENTES + "/" + idClienteInexistente + "/resgate")
                             .content(jsonRequest)
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isBadRequest())
@@ -442,7 +442,7 @@ public class ResgateControllerTests {
 
             String jsonRequest = objectMapper.writeValueAsString(dto);
 
-            driver.perform(post("/clientes/" + idClienteValido + "/resgate")
+            driver.perform(post(URI_CLIENTES + "/" + idClienteValido + "/resgate")
                             .content(jsonRequest)
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isBadRequest())
@@ -471,13 +471,12 @@ public class ResgateControllerTests {
 
             String jsonRequest = objectMapper.writeValueAsString(dto);
 
-            driver.perform(post("/clientes/" + idClienteValido + "/resgate")
+            driver.perform(post(URI_CLIENTES + "/" + idClienteValido + "/resgate")
                             .content(jsonRequest)
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isUnprocessableEntity())
                     .andDo(print())
                     .andExpect(jsonPath("$.message", containsString("Quantidade do ativo insuficiente para o resgate!")));
-            }
-
         }
+    }
 }
