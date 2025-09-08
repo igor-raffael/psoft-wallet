@@ -4,13 +4,19 @@ import com.ufcg.psoft.commerce.dtos.CodigoAcessoDTO;
 import com.ufcg.psoft.commerce.dtos.cliente.ClientePostPutRequestDTO;
 import com.ufcg.psoft.commerce.dtos.cliente.ClienteResponseDTO;
 import com.ufcg.psoft.commerce.services.cliente.ClienteService;
+import com.ufcg.psoft.commerce.services.transacao.TransacaoService;
+import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -22,6 +28,9 @@ public class ClienteController {
 
     @Autowired
     ClienteService clienteService;
+
+    @Autowired
+    private TransacaoService transacaoService;
 
     @GetMapping("/{id}")
     public ResponseEntity<ClienteResponseDTO> recuperarCliente(
@@ -70,5 +79,22 @@ public class ClienteController {
         return ResponseEntity
                 .status(HttpStatus.NO_CONTENT)
                 .build();
+    }
+
+    @GetMapping("/{idCliente}/extrato")
+    public ResponseEntity<InputStreamResource> exportarExtrato(
+            @PathVariable Long idCliente,
+            @RequestParam String codigoAcesso
+    ) {
+        String csv = transacaoService.gerarExtratoCSV(idCliente, codigoAcesso);
+
+        InputStreamResource resource = new InputStreamResource(
+                new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8))
+        );
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=extrato_" + idCliente + ".csv")
+                .contentType(MediaType.parseMediaType("text/csv"))
+                .body(resource);
     }
 }

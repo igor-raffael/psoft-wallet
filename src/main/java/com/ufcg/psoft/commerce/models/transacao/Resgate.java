@@ -33,6 +33,10 @@ public class Resgate extends Transacao {
     @JsonProperty("estado_atual")
     private EstadoResgate estadoAtual = EstadoResgate.SOLICITADO;
 
+    @NotNull
+    @JsonProperty("valor_total")
+    private double valorTotal;
+
     @PostLoad
     private void initEstado() {
         switch (this.estadoAtual) {

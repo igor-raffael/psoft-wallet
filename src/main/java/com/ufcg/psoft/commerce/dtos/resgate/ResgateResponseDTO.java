@@ -33,6 +33,9 @@ public class ResgateResponseDTO {
     @JsonProperty("imposto")
     private double imposto;
 
+    @JsonProperty("valor_total")
+    private double valorTotal;
+
     @JsonProperty("data_solicitacao")
     private LocalDateTime dataSolicitacao;
 
