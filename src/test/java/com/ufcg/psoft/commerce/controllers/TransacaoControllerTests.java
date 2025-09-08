@@ -136,7 +136,7 @@ public class TransacaoControllerTests {
 
             Resgate resgate = Resgate.builder()
                     .idCliente(clientes.get(i).getId())
-                    .idAtivo(ativos.get(i).getId())
+                    .idAtivo(ativos.get(i * 2).getId())
                     .quantidade((i + 1) * 2.0)
                     .precoUnitario(100.0 * (i + 1))
                     .valorTotal((i + 1) * 200.0)
@@ -239,6 +239,8 @@ public class TransacaoControllerTests {
             // Garante que não existam transações salvas
             compraRepository.deleteAll();
             resgateRepository.deleteAll();
+            compras.clear();
+            resgates.clear();
 
             String jsonResponse = driver.perform(get(URI_TRANSACOES)
                             .param("codigoAcesso", CODIGO_ACESSO_VALIDO)
@@ -249,13 +251,17 @@ public class TransacaoControllerTests {
 
             List<TransacaoResponseDTO> result = objectMapper.readValue(jsonResponse, new TypeReference<List<TransacaoResponseDTO>>() {});
 
-            assertEquals(List.of(), result);
+            List<Compra> comprasEsperadas = compras;
+            List<Resgate> resgatesEsperados = resgates;
+
+            List<TransacaoResponseDTO> expected = mapTransacoesEsperadas(comprasEsperadas, resgatesEsperados);
+
+            assertEquals(expected, result);
         }
 
         @Test
         @DisplayName("Deve retornar uma lista com todas as transações de compra e resgate")
         void listarTodasTransacoes() throws Exception {
-
             String jsonResponse = driver.perform(get(URI_TRANSACOES)
                             .param("codigoAcesso", CODIGO_ACESSO_VALIDO)
                             .contentType(MediaType.APPLICATION_JSON))
@@ -265,7 +271,10 @@ public class TransacaoControllerTests {
 
             List<TransacaoResponseDTO> result = objectMapper.readValue(jsonResponse, new TypeReference<List<TransacaoResponseDTO>>() {});
 
-            List<TransacaoResponseDTO> expected = mapTransacoesEsperadas(compras, resgates);
+            List<Compra> comprasEsperadas = compras;
+            List<Resgate> resgatesEsperados = resgates;
+
+            List<TransacaoResponseDTO> expected = mapTransacoesEsperadas(comprasEsperadas, resgatesEsperados);
 
             assertEquals(expected, result);
         }
@@ -300,16 +309,47 @@ public class TransacaoControllerTests {
 
         }
 
+
         @Test
         @DisplayName("Deve retornar uma lista de transações filtradas pelo tipoOperação == compra")
         void quandoFiltrarPorCompra() throws Exception {
+            String jsonResponse = driver.perform(get(URI_TRANSACOES)
+                            .param("codigoAcesso", CODIGO_ACESSO_VALIDO)
+                            .param("tipoOperacao", "compra")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andDo(print())
+                    .andReturn().getResponse().getContentAsString();
 
+            List<TransacaoResponseDTO> result = objectMapper.readValue(jsonResponse, new TypeReference<List<TransacaoResponseDTO>>() {});
+
+            List<Compra> comprasEsperadas = compras;
+            List<Resgate> resgatesEsperados = List.of();
+
+            List<TransacaoResponseDTO> expected = mapTransacoesEsperadas(comprasEsperadas, resgatesEsperados);
+
+            assertEquals(expected, result);
         }
 
         @Test
         @DisplayName("Deve retornar uma lista de transações filtradas pelo tipoOperação == resgate")
         void quandoFiltrarPorResgate() throws Exception {
+            String jsonResponse = driver.perform(get(URI_TRANSACOES)
+                            .param("codigoAcesso", CODIGO_ACESSO_VALIDO)
+                            .param("tipoOperacao", "resgate")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andDo(print())
+                    .andReturn().getResponse().getContentAsString();
 
+            List<TransacaoResponseDTO> result = objectMapper.readValue(jsonResponse, new TypeReference<List<TransacaoResponseDTO>>() {});
+
+            List<Compra> comprasEsperadas = List.of();
+            List<Resgate> resgatesEsperados = resgates;
+
+            List<TransacaoResponseDTO> expected = mapTransacoesEsperadas(comprasEsperadas, resgatesEsperados);
+
+            assertEquals(expected, result);
         }
 
     }
