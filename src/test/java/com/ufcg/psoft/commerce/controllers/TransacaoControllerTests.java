@@ -380,6 +380,18 @@ public class TransacaoControllerTests {
         return objectMapper.readValue(response, new TypeReference<List<TransacaoResponseDTO>>() {});
     }
 
+    private List<TransacaoResponseDTO> listarTransacoesPorTipoAtivo(Long clienteId, String tipoAtivo) throws Exception {
+        String response = driver.perform(
+                        get(URI_COMPRAS_CLIENTES + "/" + clienteId + "/transacoes")
+                                .param("codigoAcesso", CODIGO_ACESSO_VALIDO)
+                                .param("tipoAtivo", tipoAtivo))
+                .andExpect(status().isOk())
+                .andDo(print())
+                .andReturn().getResponse().getContentAsString();
+
+        return objectMapper.readValue(response, new TypeReference<List<TransacaoResponseDTO>>() {});
+    }
+
     private String exportarExtrato(Long clienteId, String codigoAcesso) throws Exception {
         return driver.perform(get(URI_COMPRAS_CLIENTES + "/" + clienteId + URI_EXTRATO)
                         .param("codigoAcesso", codigoAcesso))
@@ -469,6 +481,104 @@ public class TransacaoControllerTests {
 
             // Assert
             assertEquals(0, transacoesPorPeriodo.size());
+        }
+
+        @Test
+        @DisplayName("Cliente lista transações por tipo de ativo - Tesouro Direto")
+        void clienteListaTransacoesPorTesouroDiretoTest() throws Exception {
+            // Arrange
+            Cliente cliente = clientes.get(0);
+            Ativo ativoTesouro = ativos.get(0); // Tesouro Direto (índices 0-2)
+            Ativo ativoCripto = ativos.get(3);  // Criptomoeda (índices 3-6)
+
+            // Act
+            criarEProcessarCompraCompleta(cliente, ativoTesouro);
+            criarCompra(cliente, ativoTesouro);
+            criarEProcessarCompraCompleta(cliente, ativoCripto); // Não deve aparecer no filtro
+
+            List<TransacaoResponseDTO> transacoesTesouro = listarTransacoesPorTipoAtivo(cliente.getId(), "TESOURO_DIRETO");
+
+            // Assert
+            assertEquals(2, transacoesTesouro.size());
+            transacoesTesouro.forEach(t -> {
+                if (t.getCompra() != null) {
+                    assertEquals(ativoTesouro.getId(), t.getCompra().getIdAtivo());
+                }
+            });
+        }
+
+        @Test
+        @DisplayName("Cliente lista transações por tipo de ativo - Criptomoeda")
+        void clienteListaTransacoesPorCriptomoedaTest() throws Exception {
+            // Arrange
+            Cliente cliente = clientes.get(0);
+            Ativo ativoTesouro = ativos.get(0); // Tesouro Direto
+            Ativo ativoCripto = ativos.get(3);  // Criptomoeda (índices 3-6)
+
+            // Act
+            criarEProcessarCompraCompleta(cliente, ativoCripto);
+            criarEProcessarCompraCompleta(cliente, ativoTesouro); // Não deve aparecer no filtro
+            inicializarCarteiraComAtivo(cliente, ativoCripto, 5);
+            criarResgate(cliente, ativoCripto);
+
+            List<TransacaoResponseDTO> transacoesCripto = listarTransacoesPorTipoAtivo(cliente.getId(), "CRIPTOMOEDA");
+
+            // Assert
+            assertEquals(2, transacoesCripto.size()); // 1 compra + 1 resgate
+            transacoesCripto.forEach(t -> {
+                if (t.getCompra() != null) {
+                    assertEquals(ativoCripto.getId(), t.getCompra().getIdAtivo());
+                }
+                if (t.getResgate() != null) {
+                    assertEquals(ativoCripto.getId(), t.getResgate().getIdAtivo());
+                }
+            });
+        }
+
+        @Test
+        @DisplayName("Cliente lista transações por tipo de ativo - Ação")
+        void clienteListaTransacoesPorAcaoTest() throws Exception {
+            // Arrange
+            Cliente cliente = clientes.get(0);
+            Ativo ativoAcao = ativos.get(7);    // Ação (índices 7-9)
+            Ativo ativoTesouro = ativos.get(0); // Tesouro Direto
+
+            // Act
+            criarCompra(cliente, ativoAcao);
+            criarEProcessarCompraCompleta(cliente, ativoTesouro); // Não deve aparecer no filtro
+
+            List<TransacaoResponseDTO> transacoesAcao = listarTransacoesPorTipoAtivo(cliente.getId(), "ACAO");
+
+            // Assert
+            assertEquals(1, transacoesAcao.size());
+            assertEquals(ativoAcao.getId(), transacoesAcao.get(0).getCompra().getIdAtivo());
+        }
+
+        @Test
+        @DisplayName("Cliente lista transações com filtro combinado - múltiplos tipos de ativo")
+        void clienteListaTransacoesFiltroCombinado() throws Exception {
+            // Arrange
+            Cliente cliente = clientes.get(0);
+            Ativo ativoTesouro = ativos.get(0); // Tesouro Direto
+            Ativo ativoCripto = ativos.get(3);  // Criptomoeda
+            Ativo ativoAcao = ativos.get(7);    // Ação
+
+            // Act
+            criarCompra(cliente, ativoTesouro);
+            criarCompra(cliente, ativoCripto);
+            criarCompra(cliente, ativoAcao);
+
+            // Testa filtro por Tesouro Direto
+            List<TransacaoResponseDTO> transacoesTesouro = listarTransacoesPorTipoAtivo(cliente.getId(), "TESOURO_DIRETO");
+
+            // Testa filtro por Criptomoeda
+            List<TransacaoResponseDTO> transacoesCripto = listarTransacoesPorTipoAtivo(cliente.getId(), "CRIPTOMOEDA");
+
+            // Assert
+            assertEquals(1, transacoesTesouro.size());
+            assertEquals(1, transacoesCripto.size());
+            assertEquals(ativoTesouro.getId(), transacoesTesouro.get(0).getCompra().getIdAtivo());
+            assertEquals(ativoCripto.getId(), transacoesCripto.get(0).getCompra().getIdAtivo());
         }
     }
 
