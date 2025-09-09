@@ -1,18 +1,17 @@
 package com.ufcg.psoft.commerce.services.cliente;
 
-import com.ufcg.psoft.commerce.dtos.CodigoAcessoDTO;
 import com.ufcg.psoft.commerce.exceptions.ClienteNaoExisteException;
 import com.ufcg.psoft.commerce.exceptions.CodigoDeAcessoInvalidoException;
 import com.ufcg.psoft.commerce.repositories.ClienteRepository;
 import com.ufcg.psoft.commerce.dtos.cliente.ClientePostPutRequestDTO;
 import com.ufcg.psoft.commerce.dtos.cliente.ClienteResponseDTO;
-import com.ufcg.psoft.commerce.models.usuario.Cliente;
-import com.ufcg.psoft.commerce.services.administrador.AdministradorService;
+import com.ufcg.psoft.commerce.models.Cliente;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class ClienteServiceImpl implements ClienteService {
@@ -21,16 +20,13 @@ public class ClienteServiceImpl implements ClienteService {
     ClienteRepository clienteRepository;
 
     @Autowired
-    AdministradorService administradorService;
-
-    @Autowired
     ModelMapper modelMapper;
 
     @Override
-    public ClienteResponseDTO alterar(Long id, ClientePostPutRequestDTO dto) {
+    public ClienteResponseDTO alterar(Long id, String codigoAcesso, ClientePostPutRequestDTO clientePostPutRequestDTO) {
         Cliente cliente = clienteRepository.findById(id).orElseThrow(ClienteNaoExisteException::new);
-        validarCodigoAcesso(id, dto.getCodigoAcesso());
-        modelMapper.map(dto, cliente);
+        validarCodigoAcesso(id, codigoAcesso);
+        modelMapper.map(clientePostPutRequestDTO, cliente);
         clienteRepository.save(cliente);
         return modelMapper.map(cliente, ClienteResponseDTO.class);
     }
@@ -43,9 +39,9 @@ public class ClienteServiceImpl implements ClienteService {
     }
 
     @Override
-    public void remover(Long id, CodigoAcessoDTO dto) {
+    public void remover(Long id, String codigoAcesso) {
         Cliente cliente = clienteRepository.findById(id).orElseThrow(ClienteNaoExisteException::new);
-        validarCodigoAcesso(id, dto.getCodigoAcesso());
+        validarCodigoAcesso(id, codigoAcesso);
         clienteRepository.delete(cliente);
     }
 
@@ -54,17 +50,7 @@ public class ClienteServiceImpl implements ClienteService {
         List<Cliente> clientes = clienteRepository.findByNomeContaining(nome);
         return clientes.stream()
                 .map(ClienteResponseDTO::new)
-                .toList();
-    }
-
-    @Override
-    public Cliente buscarPorId(Long idCliente) {
-        return clienteRepository.findById(idCliente).orElseThrow(ClienteNaoExisteException::new);
-    }
-
-    @Override
-    public void salvar(Cliente cliente) {
-        clienteRepository.save(cliente);
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -72,7 +58,7 @@ public class ClienteServiceImpl implements ClienteService {
         List<Cliente> clientes = clienteRepository.findAll();
         return clientes.stream()
                 .map(ClienteResponseDTO::new)
-                .toList();
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -81,8 +67,7 @@ public class ClienteServiceImpl implements ClienteService {
         return new ClienteResponseDTO(cliente);
     }
 
-    @Override
-    public void validarCodigoAcesso(Long id, String codigoAcesso) {
+    private void validarCodigoAcesso(Long id, String codigoAcesso) {
         Cliente cliente = clienteRepository.findById(id).orElseThrow(ClienteNaoExisteException::new);
         if (!cliente.getCodigoAcesso().equals(codigoAcesso)) { throw new CodigoDeAcessoInvalidoException(); }
     }

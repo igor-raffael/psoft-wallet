@@ -1,4 +1,4 @@
-package com.ufcg.psoft.commerce.models.ativo.tipo;
+package com.ufcg.psoft.commerce.models;
 
 import com.ufcg.psoft.commerce.base.TipoDeAtivo;
 
@@ -10,18 +10,12 @@ import jakarta.persistence.DiscriminatorValue;
 @DiscriminatorValue("ACAO")
 public class Acao extends TipoDeAtivo{
 
-    public Acao() {
-        super.setNomeTipo(TipoAtivo.ACAO);
+    public Double calcularDesconto(){
+        return 0.0;
     }
 
     @Override
     public TipoAtivo getNomeTipo() {
         return TipoAtivo.ACAO;
     }
-
-    @Override
-    public double calcularImposto(double lucro){
-        return lucro * 0.15;
-    }
-
 }
