@@ -1,4 +1,4 @@
-package com.ufcg.psoft.commerce.models;
+package com.ufcg.psoft.commerce.models.ativo.tipo;
 
 import com.ufcg.psoft.commerce.base.TipoDeAtivo;
 
@@ -9,12 +9,22 @@ import jakarta.persistence.DiscriminatorValue;
 @Entity
 @DiscriminatorValue("CRIPTOMOEDA")
 public class CriptoMoeda extends TipoDeAtivo{
-    public Double calcularDesconto(){
-        return 0.0;
+
+    public CriptoMoeda() {
+        super.setNomeTipo(TipoAtivo.CRIPTOMOEDA);
     }
 
     @Override
     public TipoAtivo getNomeTipo() {
         return TipoAtivo.CRIPTOMOEDA;
     }
+
+    @Override
+    public double calcularImposto(double lucro){
+
+        if (lucro <= 5000) return lucro * 0.15;
+
+        return lucro * 0.225;
+    }
+
 }

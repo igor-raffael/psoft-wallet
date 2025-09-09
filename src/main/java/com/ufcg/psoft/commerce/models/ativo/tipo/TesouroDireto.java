@@ -1,4 +1,4 @@
-package com.ufcg.psoft.commerce.models;
+package com.ufcg.psoft.commerce.models.ativo.tipo;
 
 import com.ufcg.psoft.commerce.base.TipoDeAtivo;
 
@@ -10,12 +10,18 @@ import jakarta.persistence.DiscriminatorValue;
 @DiscriminatorValue("TESOURO_DIRETO")
 public class TesouroDireto extends TipoDeAtivo {
 
-    public Double calcularDesconto(){
-        return 0.0;
+    public TesouroDireto() {
+        super.setNomeTipo(TipoAtivo.TESOURO_DIRETO);
     }
 
     @Override
     public TipoAtivo getNomeTipo() {
         return TipoAtivo.TESOURO_DIRETO;
     }
+
+    @Override
+    public double calcularImposto(double lucro){
+        return lucro * 0.1;
+    }
+
 }

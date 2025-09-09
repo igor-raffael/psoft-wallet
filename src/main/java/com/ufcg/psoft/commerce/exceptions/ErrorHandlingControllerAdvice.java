@@ -59,4 +59,68 @@ public class ErrorHandlingControllerAdvice {
         );
     }
 
+    @ExceptionHandler(ServicoNaoDisponivelParaPlanoException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    @ResponseBody
+    public CustomErrorType onServicoNaoDisponivelParaPlanoException(ServicoNaoDisponivelParaPlanoException e) {
+        return defaultCustomErrorTypeConstruct(e.getMessage());
+    }
+
+    @ExceptionHandler(CompraNaoEncontradaException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseBody
+    public CustomErrorType onCompraNaoEncontrada(CompraNaoEncontradaException e) {
+        return defaultCustomErrorTypeConstruct(e.getMessage());
+    }
+
+    @ExceptionHandler(CompraNaoPendenteException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    @ResponseBody
+    public CustomErrorType onCompraNaoPendente(CompraNaoPendenteException e) {
+        return defaultCustomErrorTypeConstruct(e.getMessage());
+    }
+
+    @ExceptionHandler(CodigoDeAcessoInvalidoException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ResponseBody
+    public CustomErrorType onCodigoDeAcessoInvalido(CodigoDeAcessoInvalidoException e) {
+        return defaultCustomErrorTypeConstruct(e.getMessage());
+    }
+
+    @ExceptionHandler(QuantidadeInsuficienteException.class)
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
+    @ResponseBody
+    public CustomErrorType onQuantidadeInsuficienteException(QuantidadeInsuficienteException e) {
+        return defaultCustomErrorTypeConstruct(e.getMessage());
+    }
+
+    @ExceptionHandler(ResgateNaoEncontradoException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseBody
+    public CustomErrorType onResgateNaoEncontradoException(ResgateNaoEncontradoException e) {
+        return defaultCustomErrorTypeConstruct(e.getMessage());
+    }
+
+    @ExceptionHandler(ResgateNaoPendenteException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    @ResponseBody
+    public CustomErrorType onResgateNaoPendenteException(ResgateNaoPendenteException e) {
+        return defaultCustomErrorTypeConstruct(e.getMessage());
+    }
+
+// TODO: descomentar essas linhas e mudar os códgidos http dos testes
+
+//    @ExceptionHandler(ClienteNaoExisteException.class)
+//    @ResponseStatus(HttpStatus.NOT_FOUND)
+//    @ResponseBody
+//    public CustomErrorType onClienteNaoExisteException(ClienteNaoExisteException e) {
+//        return defaultCustomErrorTypeConstruct(e.getMessage());
+//    }
+//
+//    @ExceptionHandler(AtivoNaoExisteException.class)
+//    @ResponseStatus(HttpStatus.NOT_FOUND)
+//    @ResponseBody
+//    public CustomErrorType onAtivoNaoExisteException(AtivoNaoExisteException e) {
+//        return defaultCustomErrorTypeConstruct(e.getMessage());
+//    }
 }
